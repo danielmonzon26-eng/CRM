@@ -97,7 +97,7 @@ export function PlannerTable({ items, posts, options, today }: { items: Marketin
       .map((item) => ({ kind: "item", item }));
     const postStream = (p: PostItem): MarketingStream => (p.event ? "event" : "catapult");
     const postRows: Row[] = source === "items" ? [] : posts
-      .filter((p) => (stream === "all" || postStream(p) === stream) && (types.length === 0 || types.includes("social")) && (showDone || !p.isPast))
+      .filter((p) => (stream === "all" || postStream(p) === stream) && (types.length === 0 || types.includes("social")) && (showDone || (!p.isPast && p.status !== "done")))
       .filter((p) => !q || [p.title, p.event?.title, p.initiative?.name].some((v) => v?.toLowerCase().includes(q)))
       .map((post) => ({ kind: "post", post }));
     const due = (r: Row) => (r.kind === "item" ? r.item.due : r.kind === "post" ? r.post.dayKey : null) ?? "9999";
@@ -560,7 +560,7 @@ export function SponsorField({
 }
 
 export function PostRow({ post, hide }: { post: PostItem; hide?: ItemColumn[] }) {
-  const late = post.isPast && post.status !== "approved";
+  const late = post.isPast && post.status !== "approved" && post.status !== "done";
   const cells: Partial<Record<ItemColumn, React.ReactNode>> = {
     stream: (
       <>

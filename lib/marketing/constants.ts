@@ -20,7 +20,7 @@ export const PLATFORM_META = Object.fromEntries(PLATFORMS.map((p) => [p.key, p])
 
 export const INSTAGRAM_HASHTAG_LIMIT = 30;
 
-export const POST_STATUSES: SocialPostStatus[] = ["requested", "waiting_approval", "approved"];
+export const POST_STATUSES: SocialPostStatus[] = ["requested", "waiting_approval", "approved", "done"];
 
 export const POST_STATUS_META: Record<SocialPostStatus, { label: string; hint: string; pill: string; dot: string; column: string }> = {
   requested: {
@@ -43,6 +43,13 @@ export const POST_STATUS_META: Record<SocialPostStatus, { label: string; hint: s
     pill: "bg-emerald-50 text-emerald-800",
     dot: "bg-emerald-500",
     column: "border-t-emerald-500",
+  },
+  done: {
+    label: "Done",
+    hint: "Posted, or nothing left to do",
+    pill: "bg-sky-50 text-sky-800",
+    dot: "bg-sky-500",
+    column: "border-t-sky-500",
   },
 };
 

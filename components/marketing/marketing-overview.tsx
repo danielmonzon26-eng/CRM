@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, Play } from "lucide-react";
+import { MarkDoneButton } from "@/components/marketing/mark-done";
 import { BarRow, money, Panel, PanelEmpty } from "@/components/ui/dashboard";
 import type { DashboardEntry, MarketingDashboard } from "@/lib/marketing/dashboard";
 
@@ -122,7 +123,7 @@ export function MarketingOverview({ d }: { d: MarketingDashboard }) {
       <BudgetSummary b={b} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <EntryPanel title="Needs attention" count={d.counts.attention} icon={AlertTriangle} empty="Nothing needs attention." entries={d.attention} accent="text-rose-700" />
+        <EntryPanel title="Needs attention" count={d.counts.attention} icon={AlertTriangle} empty="Nothing needs attention." entries={d.attention} accent="text-rose-700" canMarkDone />
         <EntryPanel title="Running now" count={d.counts.running} icon={Play} empty="Nothing in progress right now." entries={d.running} accent="text-sky-700" />
         <EntryPanel title="Upcoming" subtitle="Next 30 days" count={d.counts.upcoming} icon={CalendarClock} empty="Nothing due in the next 30 days." entries={d.upcoming} accent="text-slate-700" href="/marketing/planner" />
       </div>
@@ -156,6 +157,7 @@ function EntryPanel({
   entries,
   accent,
   href,
+  canMarkDone = false,
 }: {
   title: string;
   subtitle?: string;
@@ -165,6 +167,7 @@ function EntryPanel({
   entries: DashboardEntry[];
   accent: string;
   href?: string;
+  canMarkDone?: boolean;
 }) {
   return (
     <Panel title={`${title} (${count})`} subtitle={subtitle} href={href} linkLabel="Planner">
@@ -173,8 +176,8 @@ function EntryPanel({
       ) : (
         <ul className="divide-y divide-slate-100">
           {entries.map((e) => (
-            <li key={e.key}>
-              <Link href={e.href} className="flex items-start gap-3 px-4 py-2.5 hover:bg-slate-50">
+            <li key={e.key} className="flex items-center hover:bg-slate-50">
+              <Link href={e.href} className="flex min-w-0 flex-1 items-start gap-3 px-4 py-2.5">
                 <Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${accent}`} strokeWidth={2} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-slate-900">{e.title}</span>
@@ -188,6 +191,11 @@ function EntryPanel({
                   {e.amount ? <span className="text-xs tabular-nums text-slate-600">{money(e.amount)}</span> : null}
                 </span>
               </Link>
+              {canMarkDone && e.id && (e.kind === "item" || e.kind === "post") && (
+                <span className="shrink-0 pr-4">
+                  <MarkDoneButton kind={e.kind} id={e.id} title={e.title} />
+                </span>
+              )}
             </li>
           ))}
         </ul>
