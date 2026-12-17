@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { parseIndustry } from "@/lib/industries/naics";
 import { isClientType } from "@/lib/leads/classification";
 import { EMAIL_PATTERN, cleanWebsite } from "@/lib/leads/quick-edit";
+import { fetchAllPages } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 import { extractDomain, normalizeName } from "@/lib/text";
 
@@ -23,20 +24,16 @@ function revalidateRecords() {
   revalidatePath("/leads");
 }
 
-/** Companies matching a name, for the New contact form. */
-export async function searchCompanies(query: string): Promise<{ id: string; name: string; detail: string | null }[]> {
+/** Every company, A to Z, for the New contact form's drop-down. */
+export async function listCompanies(): Promise<{ id: string; name: string; detail: string | null }[]> {
   if (!(await getCurrentUser())) return [];
-  const q = query.trim();
-  if (q.length < 2) return [];
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("companies")
-    .select("id, name, address_line, community")
-    .ilike("name", `%${likeExact(q)}%`)
-    .order("name")
-    .limit(8);
-  if (error) throw error;
-  return data.map((c) => ({ id: c.id, name: c.name, detail: c.address_line ?? c.community }));
+  const rows = await fetchAllPages((from, to) =>
+    supabase.from("companies").select("id, name, address_line, community").order("name").order("id").range(from, to)
+  );
+  return rows
+    .map((c) => ({ id: c.id, name: c.name, detail: c.address_line ?? c.community }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }
 
 /** The company's CRM record, which its contacts hang off. A new one starts Not Engaged, so it isn't a lead yet. */
