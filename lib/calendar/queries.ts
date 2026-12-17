@@ -3,6 +3,7 @@ import { fetchAllPages } from "@/lib/supabase/paginate";
 import type { EventFormat, EventStatus } from "@/lib/supabase/types";
 import { MARKETING_CATEGORY_LABELS, MARKETING_STATUSES } from "@/lib/budgets/marketing-items";
 import { getMarketingItems } from "@/lib/marketing/items-queries";
+import { POST_STATUS_META } from "@/lib/marketing/constants";
 import { getPosts } from "@/lib/marketing/queries";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -113,8 +114,8 @@ export async function getCalendarData(): Promise<CalendarData> {
         title: p.title,
         label: "Social post",
         day: p.dayKey!,
-        status: p.status === "approved" ? "Approved" : p.status === "waiting_approval" ? "Waiting approval" : "Requested",
-        done: p.status === "approved" && p.isPast,
+        status: POST_STATUS_META[p.status].label,
+        done: p.status === "done" || (p.status === "approved" && p.isPast),
         assignedTo: p.createdBy,
         context: p.event?.title ?? null,
         href: `/marketing/posts/${p.id}`,

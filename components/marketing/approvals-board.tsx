@@ -16,14 +16,18 @@ const EMPTY: Record<SocialPostStatus, string> = {
   requested: "No requests. New post ideas start here.",
   waiting_approval: "Nothing waiting. Posts submitted for approval show here.",
   approved: "Nothing approved yet.",
+  done: "Nothing marked done yet.",
 };
+
+/** Done, or approved with its date behind it. Tucked away unless asked for. */
+const isFinished = (p: PostItem) => p.status === "done" || (p.status === "approved" && p.isPast);
 
 /** Posts in three columns by status, with approve and send-back right on the card. */
 export function ApprovalsBoard({ posts, isAdmin, userId }: { posts: PostItem[]; isAdmin: boolean; userId: string }) {
   const [mineOnly, setMineOnly] = useState(false);
   const [showPast, setShowPast] = useState(false);
-  const visible = posts.filter((p) => (!mineOnly || p.createdBy === userId) && (showPast || !p.isPast || p.status !== "approved"));
-  const hiddenPast = posts.filter((p) => p.isPast && p.status === "approved").length;
+  const visible = posts.filter((p) => (!mineOnly || p.createdBy === userId) && (showPast || !isFinished(p)));
+  const hiddenPast = posts.filter(isFinished).length;
 
   return (
     <div className="space-y-4">
@@ -39,14 +43,14 @@ export function ApprovalsBoard({ posts, isAdmin, userId }: { posts: PostItem[]; 
           {hiddenPast > 0 && (
             <label className="inline-flex items-center gap-2">
               <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-400" />
-              Show {hiddenPast} already gone out
+              Show {hiddenPast} done or already gone out
             </label>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {POST_STATUSES.map((status) => {
+      <div className={`grid grid-cols-1 gap-4 ${showPast ? "md:grid-cols-2 2xl:grid-cols-4" : "lg:grid-cols-3"}`}>
+        {POST_STATUSES.filter((s) => showPast || s !== "done").map((status) => {
           const column = visible.filter((p) => p.status === status);
           const meta = POST_STATUS_META[status];
           return (
@@ -92,7 +96,7 @@ function PostCard({ post, isAdmin }: { post: PostItem; isAdmin: boolean }) {
     });
   }
 
-  const overdue = post.isPast && post.status !== "approved";
+  const overdue = post.isPast && post.status !== "approved" && post.status !== "done";
   const ready = readinessIssues({ caption: post.caption, platforms: post.platforms, hasImage: !!post.imagePath }).length === 0;
   return (
     <article className={`rounded-lg border bg-white shadow-sm transition-opacity ${pending ? "opacity-60" : ""} ${overdue ? "border-rose-200" : "border-slate-200"}`}>

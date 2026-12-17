@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { calgaryDateKey, fromDateTimeInput } from "@/lib/events/format";
-import { isPlatform, readinessIssues } from "@/lib/marketing/constants";
+import { isPlatform, isPostStatus, readinessIssues } from "@/lib/marketing/constants";
 import { getPromotionTimeline } from "@/lib/marketing/promotion-queries";
 import { createClient } from "@/lib/supabase/server";
 import type { SocialPlatform, SocialPostStatus } from "@/lib/supabase/types";
@@ -177,11 +177,12 @@ export async function setPostChannels(postId: string, channelIds: string[]): Pro
   return { id: postId };
 }
 
-/** Approve, send back with a note, or submit, straight from the approvals board. */
+/** Approve, send back with a note, submit, or mark done, without opening the editor. */
 export async function setPostStatus(postId: string, next: SocialPostStatus, note?: string): Promise<Result> {
   const user = await getCurrentUser();
   if (!user) return { error: "Sign in first." };
   if (!UUID.test(postId)) return { error: "That post wasn't found." };
+  if (!isPostStatus(next)) return { error: "Choose a status from the list." };
   if (next === "approved" && user.role !== "admin") return { error: "Only an admin can approve posts." };
 
   const supabase = await createClient();
@@ -193,7 +194,8 @@ export async function setPostStatus(postId: string, next: SocialPostStatus, note
   if (!post) return { error: "That post wasn't found. It may have been deleted." };
   if (post.status === next) return { id: postId };
 
-  if (next !== "requested") {
+  // Done can be a post that went out from somewhere else, so it doesn't need to be complete here.
+  if (next !== "requested" && next !== "done") {
     const platforms = await platformsFor(supabase, (links ?? []).map((l) => l.channel_id));
     const issues = readinessIssues({ caption: post.caption, platforms: platforms ?? [], hasImage: !!post.image_path });
     if (issues.length) return { error: `Not ready yet: ${issues.join(" ")}` };

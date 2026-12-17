@@ -50,7 +50,7 @@ export type DealStage = "in_development" | "sent" | "accepted" | "declined";
 export type DealPayment = "paid" | "unpaid";
 export type NoteKind = "note" | "call" | "meeting" | "email";
 export type SocialPlatform = "linkedin" | "facebook" | "instagram";
-export type SocialPostStatus = "requested" | "waiting_approval" | "approved";
+export type SocialPostStatus = "requested" | "waiting_approval" | "approved" | "done";
 
 // supabase-js's generated-types contract expects each table to declare its foreign-key
 // relationships (used for typed nested `select()` joins). None are modeled by hand here.

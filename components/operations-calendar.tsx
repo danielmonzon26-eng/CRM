@@ -508,7 +508,7 @@ export function OperationsCalendar({
               )}
               <div className="mt-5 flex flex-wrap gap-2">
                 <Link href={`/events/${panel.event.id}`} className={buttonClass("primary")}>Open workspace</Link>
-                <Link href={`/events/${panel.event.id}/edit?step=1`} className={buttonClass("secondary")}>Edit schedule</Link>
+                <Link href={`/events/${panel.event.id}/edit`} className={buttonClass("secondary")}>Edit event</Link>
                 <a href={`/register/${panel.event.slug}`} target="_blank" rel="noreferrer" className={buttonClass("ghost")}>
                   <ExternalLink className="h-4 w-4" strokeWidth={2} />
                   Landing page

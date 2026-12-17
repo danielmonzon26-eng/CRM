@@ -76,6 +76,19 @@ export async function saveMarketingItem(input: MarketingItemInput): Promise<{ er
   return { id: data.id };
 }
 
+/** Changes only an item's status, from a list. */
+export async function setMarketingItemStatus(id: string, status: string): Promise<{ error?: string }> {
+  if (!(await getCurrentUser())) return { error: "Sign in first." };
+  if (!UUID.test(id)) return { error: "That item wasn't found." };
+  if (!isMarketingStatus(status)) return { error: "Choose a status." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("marketing_items").update({ status }).eq("id", id).select("event_id");
+  if (error) return { error: FAILED };
+  if (!data.length) return { error: "That item wasn't found. It may have been deleted." };
+  revalidate(data[0].event_id);
+  return {};
+}
+
 export async function deleteMarketingItem(id: string): Promise<{ error?: string }> {
   if (!(await getCurrentUser())) return { error: "Sign in first." };
   if (!UUID.test(id)) return { error: "That item wasn't found." };

@@ -71,8 +71,8 @@ export function StreamView({
 /** Every Social Planner post: upcoming first, past ones folded away. */
 function SocialPosts({ posts, hide }: { posts: PostItem[]; hide: ItemColumn[] }) {
   const byDate = (a: PostItem, b: PostItem) => (a.scheduledAt ?? "9999").localeCompare(b.scheduledAt ?? "9999");
-  const upcoming = posts.filter((p) => !p.isPast).sort(byDate);
-  const past = posts.filter((p) => p.isPast).sort((a, b) => byDate(b, a));
+  const upcoming = posts.filter((p) => !p.isPast && p.status !== "done").sort(byDate);
+  const past = posts.filter((p) => p.isPast || p.status === "done").sort((a, b) => byDate(b, a));
   const table = (list: PostItem[]) => (
     <div className="overflow-x-auto">
       <table className="item-table w-full table-fixed text-sm">

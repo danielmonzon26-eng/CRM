@@ -56,7 +56,7 @@ export async function getReportsDashboard(report: EventReportRow[], now = new Da
       console.error("Budget snapshot for reports failed:", e);
       return null;
     }),
-    supabase.from("social_posts").select("id", { count: "exact", head: true }).eq("status", "approved").gte("scheduled_at", monthStart).lt("scheduled_at", monthEnd),
+    supabase.from("social_posts").select("id", { count: "exact", head: true }).in("status", ["approved", "done"]).gte("scheduled_at", monthStart).lt("scheduled_at", monthEnd),
     supabase.from("social_posts").select("id", { count: "exact", head: true }).eq("status", "waiting_approval"),
   ]);
   if (approved.error) throw approved.error;

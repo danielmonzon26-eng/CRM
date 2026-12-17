@@ -227,7 +227,7 @@ export async function getInitiatives(): Promise<InitiativeItem[]> {
 
   return (data ?? []).map((i) => {
     const mine = (posts ?? []).filter((p) => p.initiative_id === i.id);
-    const counts = { requested: 0, waiting_approval: 0, approved: 0 } as Record<SocialPostStatus, number>;
+    const counts = { requested: 0, waiting_approval: 0, approved: 0, done: 0 } as Record<SocialPostStatus, number>;
     for (const p of mine) counts[p.status as SocialPostStatus] += 1;
     const next = mine
       .filter((p) => p.scheduled_at && new Date(p.scheduled_at).getTime() >= now)

@@ -179,7 +179,7 @@ export function PostQuickView({ post, channels = [], onClose }: { post: PostItem
         )}
         <Link href={`/marketing/posts/${post.id}`} className={buttonClass("primary")}>
           <PenLine className="h-4 w-4" strokeWidth={2} />
-          {post.status === "approved" ? "Open post" : "Open and edit"}
+          {post.status === "approved" || post.status === "done" ? "Open post" : "Open and edit"}
         </Link>
       </div>
     </dialog>

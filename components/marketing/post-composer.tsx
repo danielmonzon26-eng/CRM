@@ -9,10 +9,10 @@ import { PlatformIcon } from "@/components/marketing/platform-icon";
 import { PostStatusPill } from "@/components/marketing/status-pill";
 import { buttonClass } from "@/components/ui/button";
 import { useFeedback } from "@/components/ui/feedback";
-import { autoRequestLabel, countHashtags, IMAGE_TYPES, INSTAGRAM_HASHTAG_LIMIT, MAX_IMAGE_BYTES, PLATFORMS, PLATFORM_META, readinessIssues } from "@/lib/marketing/constants";
+import { autoRequestLabel, countHashtags, IMAGE_TYPES, INSTAGRAM_HASHTAG_LIMIT, MAX_IMAGE_BYTES, PLATFORMS, PLATFORM_META, POST_STATUSES, POST_STATUS_META, readinessIssues } from "@/lib/marketing/constants";
 import type { Channel, PostItem } from "@/lib/marketing/queries";
 import { uploadPostImage } from "@/lib/marketing/upload";
-import type { SocialPlatform } from "@/lib/supabase/types";
+import type { SocialPlatform, SocialPostStatus } from "@/lib/supabase/types";
 import { DateInput } from "@/components/ui/date-input";
 
 const FIELD =
@@ -81,7 +81,7 @@ export function PostComposer({
   const [imageError, setImageError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [busy, setBusy] = useState<"save" | "submit" | "approve" | "back" | "delete" | null>(null);
+  const [busy, setBusy] = useState<"save" | "submit" | "approve" | "back" | "delete" | "status" | null>(null);
   const set = (patch: Partial<Values>) => setValues((v) => ({ ...v, ...patch }));
 
   const selected = channels.filter((c) => values.channelIds.includes(c.id));
@@ -158,6 +158,21 @@ export function PostComposer({
     });
   }
 
+  function changeStatus(next: SocialPostStatus) {
+    if (!post || next === post.status) return;
+    setError(null);
+    setBusy("status");
+    startTransition(async () => {
+      const result = await setPostStatus(post.id, next).catch(() => ({ error: "That didn't save. Please try again." }));
+      setBusy(null);
+      if (result.error) toast(result.error, "error");
+      else {
+        toast(`Status changed to ${POST_STATUS_META[next].label}.`);
+        router.refresh();
+      }
+    });
+  }
+
   async function sendBack() {
     if (!post) return;
     const note = await promptText({ title: `Send back "${post.title}"`, label: "What needs to change?", confirmLabel: "Send back" });
@@ -213,7 +228,15 @@ export function PostComposer({
         )}
       </div>
 
-      <StatusBanner post={post} isAdmin={isAdmin} contentChanged={contentChanged} />
+      <StatusBanner
+        post={post}
+        isAdmin={isAdmin}
+        contentChanged={contentChanged}
+        disabled={pending || uploading || dirty}
+        dirty={dirty}
+        saving={busy === "status"}
+        onStatus={changeStatus}
+      />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-5">
@@ -420,7 +443,7 @@ export function PostComposer({
             {busy === "submit" ? "Submitting..." : "Submit for approval"}
           </button>
         )}
-        {isAdmin && status !== "approved" && (
+        {isAdmin && status !== "approved" && status !== "done" && (
           <button type="button" disabled={pending || uploading || issues.length > 0} title={issues[0]} onClick={() => run("approve")} className={buttonClass("primary")}>
             <Check className="h-4 w-4" strokeWidth={2.25} />
             {busy === "approve" ? "Approving..." : dirty ? "Save and approve" : "Approve"}
@@ -431,7 +454,23 @@ export function PostComposer({
   );
 }
 
-function StatusBanner({ post, isAdmin, contentChanged }: { post: PostItem | null; isAdmin: boolean; contentChanged: boolean }) {
+function StatusBanner({
+  post,
+  isAdmin,
+  contentChanged,
+  disabled,
+  dirty,
+  saving,
+  onStatus,
+}: {
+  post: PostItem | null;
+  isAdmin: boolean;
+  contentChanged: boolean;
+  disabled: boolean;
+  dirty: boolean;
+  saving: boolean;
+  onStatus: (next: SocialPostStatus) => void;
+}) {
   if (!post) {
     return (
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-card">
@@ -456,6 +495,32 @@ function StatusBanner({ post, isAdmin, contentChanged }: { post: PostItem | null
             {post.approvedLabel ? `, ${post.approvedLabel}` : ""} · Good to post.
           </span>
         )}
+        {post.status === "done" && <span>Nothing left to do. Change the status to reopen it.</span>}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {dirty && <span className="text-xs text-slate-500">Save your changes first.</span>}
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            Status
+            <select
+              value={post.status}
+              disabled={disabled}
+              onChange={(e) => onStatus(e.target.value as SocialPostStatus)}
+              className="rounded-lg border border-slate-300 bg-white py-1.5 pl-3 pr-8 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:opacity-60"
+            >
+              {/* Only an admin can approve, so the choice isn't offered to anyone else. */}
+              {POST_STATUSES.filter((s) => s !== "approved" || isAdmin || post.status === "approved").map((s) => (
+                <option key={s} value={s}>
+                  {POST_STATUS_META[s].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {post.status !== "done" && (
+            <button type="button" disabled={disabled} onClick={() => onStatus("done")} className={buttonClass("secondary", "sm")}>
+              <Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.25} />
+              {saving ? "Saving..." : "Mark done"}
+            </button>
+          )}
+        </div>
       </div>
       {post.event && post.autoDaysBefore && (
         <p className="flex items-start gap-2 rounded-lg border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm text-violet-900">
@@ -516,7 +581,7 @@ function CaptionMeters({ caption, platforms }: { caption: string; platforms: Soc
 }
 
 function Readiness({ issues, status }: { issues: string[]; status: string }) {
-  if (status === "approved") return null;
+  if (status === "approved" || status === "done") return null;
   return (
     <section aria-labelledby="ready-title" className={`${CARD} p-4`}>
       <h2 id="ready-title" className="text-sm font-semibold text-slate-900">

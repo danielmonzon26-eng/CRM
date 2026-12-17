@@ -12,6 +12,7 @@ const fmtDay = (day: string) => dayFmt.format(new Date(`${day}T00:00:00Z`));
 /** One line in a "needs attention", "running" or "upcoming" list. */
 export type DashboardEntry = {
   key: string;
+  id?: string;
   kind: "item" | "post" | "promotion" | "event" | "line";
   title: string;
   detail: string;
@@ -54,6 +55,7 @@ function itemEntry(i: MarketingItem, tag: string, tone: DashboardEntry["tone"]):
   const label = MARKETING_STREAMS.find(([k]) => k === i.stream)?.[1] ?? "";
   return {
     key: `i-${i.id}`,
+    id: i.id,
     kind: "item",
     title: i.name,
     detail: `${label} · ${i.event?.title ?? i.sponsor?.name ?? "Catapult"}`,
@@ -69,6 +71,7 @@ function itemEntry(i: MarketingItem, tag: string, tone: DashboardEntry["tone"]):
 function postEntry(p: PostItem, tag: string, tone: DashboardEntry["tone"]): DashboardEntry {
   return {
     key: `p-${p.id}`,
+    id: p.id,
     kind: "post",
     title: p.title,
     detail: `Social post${p.event ? ` · ${p.event.title}` : ""}`,
@@ -120,6 +123,7 @@ export async function getMarketingDashboard(now = new Date()): Promise<Marketing
   const attention: DashboardEntry[] = [];
   for (const i of items) if (i.due && i.due < today && i.status !== "done") attention.push(itemEntry(i, "Overdue", "rose"));
   for (const p of posts) {
+    if (p.status === "done") continue;
     if (p.isPast && p.status !== "approved") attention.push(postEntry(p, "Date passed", "rose"));
     else if (p.status === "waiting_approval") attention.push(postEntry(p, "Waiting approval", "amber"));
     else if (p.dayKey && p.dayKey <= in7 && p.status === "requested") attention.push(postEntry(p, "Not written yet", "amber"));
@@ -158,7 +162,7 @@ export async function getMarketingDashboard(now = new Date()): Promise<Marketing
   const upcoming: DashboardEntry[] = [
     ...items.filter((i) => i.due && i.due >= today && i.due <= in30 && i.status !== "done").map((i) => itemEntry(i, i.status === "in_progress" ? "In progress" : "Planned", "slate")),
     ...posts
-      .filter((p) => p.dayKey && p.dayKey >= today && p.dayKey <= in30)
+      .filter((p) => p.status !== "done" && p.dayKey && p.dayKey >= today && p.dayKey <= in30)
       .map((p) => postEntry(p, p.status === "approved" ? "Approved" : p.status === "waiting_approval" ? "Waiting approval" : "Requested", p.status === "approved" ? "emerald" : "slate")),
   ].sort((a, b) => (a.day ?? "").localeCompare(b.day ?? ""));
 
