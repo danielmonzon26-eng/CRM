@@ -348,3 +348,29 @@ export async function deleteDealFile(fileId: string): Promise<ActionResult> {
   if (deal) revalidateDealPaths(file.deal_id, deal.lead_id, deal.company_id);
   return {};
 }
+
+/** Deletes a proposal with its history, staff, committee and files. The company and its contacts stay. */
+export async function deleteDeal(dealId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again." };
+
+  const { data: files, error: filesError } = await supabase.from("deal_files").select("storage_path").eq("deal_id", dealId);
+  if (filesError) return { error: "The proposal wasn't deleted. Please try again." };
+  const { data: deal, error } = await supabase.from("deals").delete().eq("id", dealId).select("name, lead_id, company_id").maybeSingle();
+  if (error) return { error: "The proposal wasn't deleted. Please try again." };
+  if (!deal) return { error: "That proposal was already deleted." };
+
+  // After the proposal, so a failed delete never leaves one listing files that are gone.
+  if (files.length > 0) {
+    const { error: storageError } = await supabase.storage.from("proposal-files").remove(files.map((f) => f.storage_path));
+    if (storageError) console.error("Deleted proposal's files weren't removed from storage:", storageError.message);
+  }
+  if (deal.lead_id) {
+    await supabase.from("activities").insert({ lead_id: deal.lead_id, actor_id: user.id, type: "note", body: `Deleted proposal "${deal.name}"` });
+  }
+  revalidateDealPaths(dealId, deal.lead_id, deal.company_id);
+  return {};
+}

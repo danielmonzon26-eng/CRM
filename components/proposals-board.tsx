@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, FileText, GripVertical, MoreHorizontal, Paperclip, SearchX } from "lucide-react";
-import { updateDealStage, type DeclineDetails } from "@/app/actions/deals";
+import { deleteDeal, updateDealStage, type DeclineDetails } from "@/app/actions/deals";
 import { DeclineDialog } from "@/components/decline-dialog";
 import { ProgramChips } from "@/components/lead-badges";
 import { PaymentBadge, StaffAvatars } from "@/components/proposal-fields";
@@ -18,6 +18,7 @@ import { CLIENT_TYPES, LEAD_PROGRAMS, clientTypeLabel } from "@/lib/leads/classi
 import type { DealStage } from "@/lib/supabase/types";
 
 const MAX_CARD_PROGRAMS = 2;
+const DELETE = "delete";
 
 type Sort = "closing" | "largest" | "newest";
 export type ProposalBoardFilters = { q: string; staff: string; clientType: string; work: string; payment: string; committee: string };
@@ -39,6 +40,7 @@ function ProposalCard({
   onDragStart,
   onDragEnd,
   onMove,
+  onDelete,
 }: {
   proposal: ProposalRow;
   staffNames: string[];
@@ -46,6 +48,7 @@ function ProposalCard({
   onDragStart: (proposal: ProposalRow) => void;
   onDragEnd: () => void;
   onMove: (proposal: ProposalRow, stage: DealStage) => void;
+  onDelete: (proposal: ProposalRow) => void;
 }) {
   const overdue = OPEN_DEAL_STAGES.includes(proposal.stage) && proposal.expectedCloseDate < today;
   return (
@@ -107,9 +110,11 @@ function ProposalCard({
         {/* Dragging needs a mouse, so moving also works from the keyboard and on touch. */}
         <label className="relative flex h-6 w-6 cursor-pointer items-center justify-center rounded text-slate-500 hover:bg-slate-100 focus-within:bg-slate-100">
           <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
-          <span className="sr-only">Move {proposal.name} to another stage</span>
-          <select value={proposal.stage} onChange={(e) => onMove(proposal, e.target.value as DealStage)} className="absolute inset-0 cursor-pointer opacity-0">
+          <span className="sr-only">Move or delete {proposal.name}</span>
+          <select value={proposal.stage} onChange={(e) => (e.target.value === DELETE ? onDelete(proposal) : onMove(proposal, e.target.value as DealStage))} className="absolute inset-0 cursor-pointer opacity-0">
             {DEAL_STAGES.map((stage) => <option key={stage} value={stage}>Move to {DEAL_STAGE_META[stage].label}</option>)}
+            <hr />
+            <option value={DELETE}>Delete proposal...</option>
           </select>
         </label>
       </div>
@@ -128,7 +133,7 @@ export function ProposalsBoard({
   initialFilters: ProposalBoardFilters;
   today: string;
 }) {
-  const { toast } = useFeedback();
+  const { confirm, toast } = useFeedback();
   const [local, setLocal] = useState(proposals);
   const [filters, setFilters] = useState(initialFilters);
   const [sort, setSort] = useState<Sort>("closing");
@@ -184,6 +189,20 @@ export function ProposalsBoard({
       setLocal(before);
       toast(`${proposal.name} didn't move. Please try again.`, "error");
     }
+  }
+
+  async function remove(proposal: ProposalRow) {
+    const ok = await confirm({
+      title: `Delete ${proposal.name}?`,
+      body: `This can't be undone. The ${formatMoney(proposal.amount)} proposal, its history and its files are deleted. ${proposal.companyName} and its contacts stay in the CRM.`,
+      confirmLabel: "Delete proposal",
+      danger: true,
+    });
+    if (!ok) return;
+    const result = await deleteDeal(proposal.id).catch(() => ({ error: "The proposal wasn't deleted. Please try again." }));
+    if (result.error) return toast(result.error, "error");
+    setLocal((current) => current.filter((p) => p.id !== proposal.id));
+    toast(`${proposal.name} deleted`);
   }
 
   if (proposals.length === 0) {
@@ -269,6 +288,7 @@ export function ProposalsBoard({
                           setOverStage(null);
                         }}
                         onMove={(p, to) => void move(p, to)}
+                        onDelete={(p) => void remove(p)}
                       />
                     ))}
                     {cards.length === 0 && <p className="px-2 py-8 text-center text-xs text-slate-500">{isTarget ? "Drop here" : "No proposals"}</p>}
