@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Plus, X } from "lucide-react";
-import { createCompany, createContactRecord, searchCompanies } from "@/app/actions/crm-records";
+import { Building2, ChevronDown, Plus, X } from "lucide-react";
+import { createCompany, createContactRecord, listCompanies } from "@/app/actions/crm-records";
 import { buttonClass } from "@/components/ui/button";
 import { useFeedback } from "@/components/ui/feedback";
 import { NAICS_SECTORS, industryLabelForCode } from "@/lib/industries/naics";
@@ -216,7 +216,7 @@ export function NewContactDialog({ onClosed }: { onClosed: () => void }) {
   }
 
   return (
-    <RecordDialog title="New contact" subtitle="Every contact belongs to a company." submitLabel="Add contact" isPending={isPending} error={error} duplicate={duplicate} onSubmit={submit} onClosed={onClosed}>
+    <RecordDialog title="New contact" subtitle="Pick their company from the list, or add a new one." submitLabel="Add contact" isPending={isPending} error={error} duplicate={duplicate} onSubmit={submit} onClosed={onClosed}>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={LABEL}>
           First name
@@ -246,95 +246,201 @@ export function NewContactDialog({ onClosed }: { onClosed: () => void }) {
   );
 }
 
-/** Finds a company by name, or adds one by name without leaving the form. */
+/** A drop-down of every company that filters as you type, with a way to add one that isn't listed. */
 function CompanyPicker({ company, onChange }: { company: Company | null; onChange: (company: Company | null) => void }) {
+  const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [companies, setCompanies] = useState<Company[] | null>(null);
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Company[] | null>(null);
+  const [active, setActive] = useState(0);
+  // The name being added; null while picking from the list.
+  const [newName, setNewName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isAdding, startAdding] = useTransition();
-  const term = query.trim();
 
   useEffect(() => {
-    if (term.length < 2) return;
-    let current = true;
-    const timer = setTimeout(() => {
-      searchCompanies(term)
-        .then((found) => current && setResults(found))
-        .catch(() => current && setError("The company search didn't work. Please try again."));
-    }, 250);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [term]);
+    listCompanies()
+      .then(setCompanies)
+      .catch(() => {
+        setCompanies([]);
+        setError("The company list didn't load. Close this and try again.");
+      });
+  }, []);
 
-  if (company) {
+  const term = query.trim().toLowerCase();
+  const matches = useMemo(() => {
+    if (!companies || !term) return companies ?? [];
+    const found = companies.filter((c) => c.name.toLowerCase().includes(term));
+    // Names that start with what was typed come first.
+    return [...found.filter((c) => c.name.toLowerCase().startsWith(term)), ...found.filter((c) => !c.name.toLowerCase().startsWith(term))];
+  }, [companies, term]);
+
+  const choose = (c: Company) => {
+    onChange(c);
+    setOpen(false);
+    setQuery("");
+    setError(null);
+  };
+  const move = (next: number) => {
+    const index = Math.max(0, Math.min(next, matches.length - 1));
+    setActive(index);
+    listRef.current?.children[index]?.scrollIntoView({ block: "nearest" });
+  };
+  const startAdd = () => {
+    setNewName(query.trim());
+    setOpen(false);
+    setError(null);
+  };
+  const add = () => {
+    const name = newName?.trim();
+    if (!name) {
+      setError("Add the company's name.");
+      return;
+    }
+    startAdding(async () => {
+      setError(null);
+      const result = await createCompany({ name }).catch(() => ({ error: FAILED }) as Awaited<ReturnType<typeof createCompany>>);
+      if (result.id) {
+        const made = { id: result.id, name, detail: null };
+        setCompanies((all) => [...(all ?? []), made].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })));
+        setNewName(null);
+        choose(made);
+      } else if (result.duplicate) setError(`${result.duplicate.label} is already in the list. Go back and pick it.`);
+      else setError(result.error ?? FAILED);
+    });
+  };
+
+  if (newName !== null) {
     return (
-      <div className={LABEL}>
-        Company
-        <div className="mt-1 flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-normal text-slate-900">
-          <Building2 aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" strokeWidth={2} />
-          <span className="min-w-0 flex-1 truncate">{company.name}</span>
-          <button type="button" onClick={() => onChange(null)} className="text-xs font-medium text-brand-700 hover:underline">Change</button>
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <label className={LABEL}>
+          New company name
+          <input
+            autoFocus
+            autoComplete="off"
+            maxLength={200}
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              if (!isAdding) add();
+            }}
+            className={FIELD}
+          />
+        </label>
+        {error && <p role="alert" className="mt-1.5 text-sm text-rose-700">{error}</p>}
+        <div className="mt-2 flex gap-2">
+          <button type="button" disabled={isAdding} onClick={add} className={buttonClass("primary", "sm")}>{isAdding ? "Adding..." : "Add company"}</button>
+          <button
+            type="button"
+            disabled={isAdding}
+            onClick={() => {
+              setNewName(null);
+              setError(null);
+            }}
+            className={buttonClass("ghost", "sm")}
+          >
+            Back to list
+          </button>
         </div>
       </div>
     );
   }
 
-  const exact = results?.some((r) => r.name.trim().toLowerCase() === term.toLowerCase());
-  const add = () =>
-    startAdding(async () => {
-      setError(null);
-      const result = await createCompany({ name: term }).catch(() => ({ error: FAILED }) as Awaited<ReturnType<typeof createCompany>>);
-      if (result.id) onChange({ id: result.id, name: term, detail: null });
-      else if (result.duplicate) setError(`${result.duplicate.label} is already in the CRM. Search for it and pick it from the list.`);
-      else setError(result.error ?? FAILED);
-    });
-
   return (
-    <div>
-      <label className={LABEL}>
-        Company
+    <div
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
+      <label className={LABEL} htmlFor={`${listId}-input`}>Company</label>
+      <div className="relative">
+        <Building2 aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 mt-0.5 h-4 w-4 -translate-y-1/2 text-slate-500" strokeWidth={2} />
         <input
-          type="search"
-          placeholder="Type a company name..."
-          value={query}
+          ref={inputRef}
+          id={`${listId}-input`}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${listId}-list`}
+          aria-autocomplete="list"
+          aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined}
+          // Keeps the browser's own contact suggestions out of the way.
+          autoComplete="off"
+          name="crm-record-search"
+          data-1p-ignore
+          data-lpignore="true"
+          placeholder="Select a company"
+          value={open ? query : (company?.name ?? "")}
+          onClick={() => setOpen(true)}
           onChange={(e) => {
             setQuery(e.target.value);
-            setResults(null);
-            setError(null);
+            setActive(0);
+            setOpen(true);
           }}
           onKeyDown={(e) => {
-            // Enter here is for the search, not for saving the contact.
-            if (e.key === "Enter") e.preventDefault();
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              if (open) move(active + (e.key === "ArrowDown" ? 1 : -1));
+              else setOpen(true);
+            } else if (e.key === "Enter") {
+              // Enter picks from the list here; it doesn't save the contact.
+              e.preventDefault();
+              if (open && matches[active]) choose(matches[active]);
+            } else if (e.key === "Escape" && open) {
+              e.preventDefault();
+              e.stopPropagation();
+              setOpen(false);
+            }
           }}
-          className={FIELD}
+          className={`${FIELD} cursor-pointer pl-9 pr-9 placeholder:text-slate-500`}
         />
-      </label>
-      {term.length >= 2 && (
-        <div className="mt-1.5 overflow-hidden rounded-lg border border-slate-200">
-          {results === null ? (
-            !error && <p className="px-3 py-2 text-sm text-slate-500">Searching...</p>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={open ? "Close the company list" : "Open the company list"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setOpen(!open);
+            inputRef.current?.focus();
+          }}
+          className="absolute inset-y-0 right-0 mt-1 flex items-center px-3 text-slate-500 hover:text-slate-900"
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} strokeWidth={2} />
+        </button>
+      </div>
+      {open && (
+        // Keeping focus in the box means a click here lands before the list closes.
+        <div onMouseDown={(e) => e.preventDefault()} className="mt-1.5 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-card">
+          {companies === null ? (
+            <p className="px-3 py-2 text-sm text-slate-500">Loading companies...</p>
           ) : (
-            <ul className="max-h-52 divide-y divide-slate-100 overflow-y-auto">
-              {results.map((r) => (
-                <li key={r.id}>
-                  <button type="button" onClick={() => onChange(r)} className="block w-full px-3 py-2 text-left text-sm text-slate-900 hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none">
-                    {r.name}
-                    {r.detail && <span className="block text-xs text-slate-500">{r.detail}</span>}
-                  </button>
-                </li>
-              ))}
-              {!exact && (
-                <li>
-                  <button type="button" disabled={isAdding} onClick={add} className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-sm font-medium text-brand-700 hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none">
-                    <Plus aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.25} />
-                    {isAdding ? "Adding..." : `Add "${term}" as a new company`}
-                  </button>
-                </li>
-              )}
-            </ul>
+            <>
+              <ul ref={listRef} id={`${listId}-list`} role="listbox" aria-label="Companies" className="max-h-52 overflow-y-auto py-1">
+                {matches.map((c, i) => (
+                  <li
+                    key={c.id}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={c.id === company?.id}
+                    onClick={() => choose(c)}
+                    className={`cursor-pointer px-3 py-1.5 text-sm hover:bg-brand-50 ${i === active ? "bg-slate-100" : ""} ${c.id === company?.id ? "font-medium text-brand-700" : "text-slate-900"}`}
+                  >
+                    {c.name}
+                    {c.detail && <span className="block text-xs font-normal text-slate-500">{c.detail}</span>}
+                  </li>
+                ))}
+              </ul>
+              {matches.length === 0 && <p className="px-3 pb-2 text-sm text-slate-500">No company matches that name.</p>}
+            </>
           )}
+          <button type="button" onClick={startAdd} className="flex w-full items-center gap-1.5 border-t border-slate-200 px-3 py-2.5 text-left text-sm font-medium text-brand-700 hover:bg-brand-50">
+            <Plus aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.25} />
+            <span className="min-w-0 truncate">{query.trim() ? `Add "${query.trim()}" as a new company` : "Add a new company"}</span>
+          </button>
         </div>
       )}
       {error && <p role="alert" className="mt-1.5 text-sm text-rose-700">{error}</p>}
