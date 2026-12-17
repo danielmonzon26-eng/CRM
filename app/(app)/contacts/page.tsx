@@ -22,7 +22,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
   };
 
   return (
-    <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+    <main className="px-4 py-6 sm:px-6 lg:px-8">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-[2.125rem] text-slate-900">Contacts</h1>
@@ -65,12 +65,12 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-2.5 font-medium">Name</th>
-              <th className="px-4 py-2.5 font-medium">Title</th>
-              <th className="px-4 py-2.5 font-medium">Company</th>
-              <th className="px-4 py-2.5 font-medium">Email</th>
+              <th className="min-w-44 px-4 py-2.5 font-medium">Name</th>
+              <th className="hidden px-4 py-2.5 font-medium 2xl:table-cell">Title</th>
+              <th className="min-w-32 px-4 py-2.5 font-medium">Company</th>
+              <th className="min-w-44 px-4 py-2.5 font-medium 2xl:min-w-72">Email</th>
               <th className="px-4 py-2.5 font-medium">Phone</th>
-              <th className="px-4 py-2.5 font-medium">Client type</th>
+              <th className="hidden whitespace-nowrap px-4 py-2.5 font-medium 2xl:table-cell">Client type</th>
               <th className="px-4 py-2.5 font-medium">Status</th>
               <th className="px-4 py-2.5 font-medium">Stage</th>
             </tr>
@@ -83,27 +83,27 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[11px] font-semibold text-brand-700">
                       {getInitials(c.fullName)}
                     </span>
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex flex-wrap items-center gap-1.5 [overflow-wrap:anywhere]">
                       {c.fullName}
                       {c.isPrimary && (
-                        <span className="rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] text-white">Primary</span>
+                        <span className="whitespace-nowrap rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] text-white">Primary</span>
                       )}
                     </span>
                   </Link>
                 </td>
-                <td className="px-4 py-2.5 text-slate-600">{c.title ?? "—"}</td>
-                <td className="px-4 py-2.5 text-slate-600">
+                <td className="hidden px-4 py-2.5 text-slate-600 2xl:table-cell">{c.title ?? "—"}</td>
+                <td className="px-4 py-2.5 text-slate-600 [overflow-wrap:anywhere]">
                   <Link href={`/companies/${c.companyId}`} className="hover:text-brand-700 hover:underline">
                     {c.companyName}
                   </Link>
                 </td>
-                <td className="px-4 py-2.5 text-slate-600">{c.email ?? "—"}</td>
-                <td className="px-4 py-2.5 text-slate-600">{c.phone ?? "—"}</td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-slate-600">{clientTypeLabel(c.clientType) ?? "—"}</td>
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-2.5 text-slate-600 [overflow-wrap:anywhere]">{c.email ?? "—"}</td>
+                <td className="whitespace-nowrap px-4 py-2.5 text-slate-600">{c.phone ?? "—"}</td>
+                <td className="hidden whitespace-nowrap px-4 py-2.5 text-slate-600 2xl:table-cell">{clientTypeLabel(c.clientType) ?? "—"}</td>
+                <td className="whitespace-nowrap px-4 py-2.5">
                   <EngagementPill engagement={c.engagement} />
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="whitespace-nowrap px-4 py-2.5">
                   <StatusPill status={c.status} />
                 </td>
               </tr>

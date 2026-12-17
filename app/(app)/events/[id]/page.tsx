@@ -87,7 +87,7 @@ export default async function EventWorkspacePage({
 
   return (
     <main className="px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1600px]">
+      <div>
         {notice === "materials" && (
           <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
             The event was saved, but some materials or the video link didn&apos;t save. Please add them again under Files.

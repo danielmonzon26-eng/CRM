@@ -1,13 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 
-/** Full-width page body for dashboards, directories, and tables. */
-export function Page({ children, width = "full" }: { children: React.ReactNode; width?: "full" | "detail" | "form" }) {
-  const max = { full: "max-w-[1600px]", detail: "max-w-6xl", form: "max-w-4xl" }[width];
-  return (
-    <main className="px-4 py-6 sm:px-6 lg:px-8">
-      <div className={`mx-auto ${max}`}>{children}</div>
-    </main>
-  );
+/** Page body for every screen. It fills the space beside the menu. */
+export function Page({ children }: { children: React.ReactNode }) {
+  return <main className="px-4 py-6 sm:px-6 lg:px-8">{children}</main>;
 }
 
 export function PageHeader({

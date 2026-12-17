@@ -59,7 +59,7 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
   };
 
   return (
-    <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+    <main className="px-4 py-6 sm:px-6 lg:px-8">
       <header className="mb-6">
         <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-[2.125rem] text-slate-900">Assignments</h1>
         <p className="text-sm text-slate-500">Tasks and marketing items, and who they&apos;re assigned to. Pick a person to see everything they&apos;ve been given.</p>

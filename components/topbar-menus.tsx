@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, ChevronDown, LogOut, Menu, Plus, X } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { AppNav } from "@/components/app-nav";
+import { NewCompanyDialog, NewContactDialog } from "@/components/create-record";
 import type { NavCounts } from "@/components/nav-links";
 import { buttonClass } from "@/components/ui/button";
 import { useDismiss } from "@/components/ui/use-dismiss";
@@ -26,27 +27,38 @@ function useMenu() {
 
 export function QuickCreateMenu() {
   const { open, setOpen, close, ref } = useMenu();
+  const [creating, setCreating] = useState<"contact" | "company" | null>(null);
+  const create = (what: "contact" | "company") => {
+    close();
+    setCreating(what);
+  };
 
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        onClick={() => setOpen(!open)}
-        className={buttonClass("primary")}
-      >
-        <Plus className="h-4 w-4" strokeWidth={2.25} />
-        <span className="hidden sm:inline">Create</span>
-      </button>
-      {open && (
-        <div role="menu" className={MENU}>
-          <Link role="menuitem" href="/events/new" onClick={close} className={MENU_ITEM}>New event</Link>
-          <Link role="menuitem" href="/tasks" onClick={close} className={MENU_ITEM}>New task</Link>
-          <Link role="menuitem" href="/leads" onClick={close} className={MENU_ITEM}>New proposal</Link>
-        </div>
-      )}
-    </div>
+    <>
+      <div ref={ref} className="relative">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="menu"
+          onClick={() => setOpen(!open)}
+          className={buttonClass("primary")}
+        >
+          <Plus className="h-4 w-4" strokeWidth={2.25} />
+          <span className="hidden sm:inline">Create</span>
+        </button>
+        {open && (
+          <div role="menu" className={MENU}>
+            <button type="button" role="menuitem" onClick={() => create("contact")} className={MENU_ITEM}>New contact</button>
+            <button type="button" role="menuitem" onClick={() => create("company")} className={MENU_ITEM}>New company</button>
+            <Link role="menuitem" href="/events/new" onClick={close} className={MENU_ITEM}>New event</Link>
+            <Link role="menuitem" href="/tasks" onClick={close} className={MENU_ITEM}>New task</Link>
+            <Link role="menuitem" href="/leads" onClick={close} className={MENU_ITEM}>New proposal</Link>
+          </div>
+        )}
+      </div>
+      {creating === "contact" && <NewContactDialog onClosed={() => setCreating(null)} />}
+      {creating === "company" && <NewCompanyDialog onClosed={() => setCreating(null)} />}
+    </>
   );
 }
 

@@ -51,7 +51,7 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
   const attended = eventRegistrations.filter((r) => r.checkedInAt).length;
 
   return (
-    <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
+    <main className="px-4 py-6 sm:px-6 lg:px-8">
       <Link href="/companies" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900">
         <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
         Back to companies
