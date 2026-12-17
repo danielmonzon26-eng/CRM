@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "steve/*": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/sync-sources",
