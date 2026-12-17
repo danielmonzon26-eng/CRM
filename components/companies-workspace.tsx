@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, Building2, ChevronLeft, ChevronRight, SearchX, X } from "lucide-react";
 import { CompanyExport } from "@/components/company-export";
+import { CreateRecordButton } from "@/components/create-record";
 import { MakeLeadButton } from "@/components/make-lead-button";
 import { EngagementPill, StatusPill } from "@/components/status-pill";
 import { buttonClass } from "@/components/ui/button";
@@ -136,7 +137,7 @@ export function CompaniesWorkspace({ companies, initial }: { companies: CompanyL
 
   return (
     <div>
-      <PageHeader title="Companies" subtitle={`${companies.length.toLocaleString()} ${companies.length === 1 ? "company" : "companies"}`} actions={<><Link href="/companies/import-industries" className={buttonClass("secondary")}>Import industries</Link><CompanyExport /></>} />
+      <PageHeader title="Companies" subtitle={`${companies.length.toLocaleString()} ${companies.length === 1 ? "company" : "companies"}`} actions={<><Link href="/companies/import-industries" className={buttonClass("secondary")}>Import industries</Link><CompanyExport /><CreateRecordButton kind="company" /></>} />
 
       <SearchField
         className="mb-3"

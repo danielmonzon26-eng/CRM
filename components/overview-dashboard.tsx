@@ -155,7 +155,7 @@ export function OverviewDashboard({ data, firstName }: { data: DashboardData; fi
 
   return (
     <main className="px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1600px] space-y-5">
+      <div className="space-y-5">
         <header className="relative overflow-hidden rounded-xl bg-ink-950 px-6 py-6 text-white">
           <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-brand-500/25 to-transparent" aria-hidden="true" />
           <h1 className="relative text-3xl font-bold leading-tight tracking-tight sm:text-[2.125rem]">

@@ -43,7 +43,7 @@ export const CONTACT_FIELD_LABELS = {
   contactPhone: "phone",
 } as const;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Only what someone actually changed, so a save can't undo a teammate's edit to another field. */
 export function getQuickEditChanges(before: QuickEditValues, after: QuickEditValues): QuickEditChanges {
@@ -61,7 +61,7 @@ export function getQuickEditChanges(before: QuickEditValues, after: QuickEditVal
 }
 
 /** Website links open straight from the lead page, so only real http(s) addresses are kept. */
-function cleanWebsite(value: string): string | null {
+export function cleanWebsite(value: string): string | null {
   if (!value) return "";
   const address = /^https?:\/\//i.test(value) ? value : `https://${value}`;
   try {
