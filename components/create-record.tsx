@@ -96,6 +96,21 @@ function RecordDialog({
   );
 }
 
+/** A page's own button for adding a contact or a company. */
+export function CreateRecordButton({ kind }: { kind: "contact" | "company" }) {
+  const [open, setOpen] = useState(false);
+  const Dialog = kind === "contact" ? NewContactDialog : NewCompanyDialog;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={`${buttonClass("primary")} whitespace-nowrap`}>
+        <Plus className="h-4 w-4" strokeWidth={2.25} />
+        New {kind}
+      </button>
+      {open && <Dialog onClosed={() => setOpen(false)} />}
+    </>
+  );
+}
+
 export function NewCompanyDialog({ onClosed }: { onClosed: () => void }) {
   const router = useRouter();
   const { toast } = useFeedback();

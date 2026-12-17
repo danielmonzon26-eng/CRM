@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { getContactsList } from "@/lib/contacts/queries";
+import { CreateRecordButton } from "@/components/create-record";
 import { EngagementPill, StatusPill } from "@/components/status-pill";
 import { clientTypeLabel } from "@/lib/leads/classification";
 import { ALL_ENGAGEMENTS, ENGAGEMENT_LABELS, isLeadEngagement } from "@/lib/leads/filters";
@@ -30,18 +31,21 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
             Everyone at every company. Engaged companies also appear under Leads.
           </p>
         </div>
-        <form action="/contacts" className="relative w-full max-w-xs">
-          {activeStatus && <input type="hidden" name="status" value={activeStatus} />}
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" strokeWidth={2} />
-          <input
-            type="search"
-            name="q"
-            defaultValue={q ?? ""}
-            placeholder="Search name or email…"
-            aria-label="Search contacts"
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-500 hover:border-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100"
-          />
-        </form>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <form action="/contacts" className="relative min-w-0 flex-1 sm:w-80 sm:flex-none">
+            {activeStatus && <input type="hidden" name="status" value={activeStatus} />}
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" strokeWidth={2} />
+            <input
+              type="search"
+              name="q"
+              defaultValue={q ?? ""}
+              placeholder="Search name or email…"
+              aria-label="Search contacts"
+              className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-500 hover:border-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            />
+          </form>
+          <CreateRecordButton kind="contact" />
+        </div>
       </header>
 
       <nav aria-label="Filter by status" className="mb-4 flex flex-wrap gap-1 border-b border-slate-200">
